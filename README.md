@@ -265,9 +265,12 @@ Two things to know about the switch to CmdExec:
   exits non-zero on an unhandled terminating error but **not** on a non-terminating one, so
   a step that writes errors and keeps going still reports success. If a failure needs to
   fail the job, `throw` it or `exit 1` explicitly.
-- **Long scripts can outgrow the command line.** Windows caps a command line near 8,191
-  characters and base64 inflates the body by roughly 2.7x. The generator warns past 8,000;
-  when you hit it, put the script in a file on the instance and call that instead.
+- **Long scripts can outgrow the command line.** Agent starts the step's process itself,
+  not through `cmd.exe`, so its 8,191-character limit doesn't apply. The limit that does
+  is Windows' 32,766 characters per process command line, and base64 inflates the body by
+  roughly 2.7x, so that's a script of about 12,000 characters. The generator warns past
+  32,766, where the step would fail to start; when you hit it, put the script in a file on
+  the instance and call that instead.
 
 ### `notifications.json` (optional)
 
@@ -475,8 +478,8 @@ git diff --exit-code job-tsql/ \
 
 - No support for replication-agent job types.
 - No MSX/multiserver (master/target) job support — jobs target `(LOCAL)`.
-- PowerShell steps deploy as CmdExec, so the base64 command line is capped near 8,191
-  characters (roughly a 3,000-character script) and step success is the process exit code
+- PowerShell steps deploy as CmdExec, so the base64 command line is capped at 32,766
+  characters (roughly a 12,000-character script) and step success is the process exit code
   rather than PowerShell's error stream. See
   [How PowerShell steps deploy](#how-powershell-steps-deploy).
 - `PSEngine: pwsh` assumes `pwsh.exe` is installed and on `PATH` for the Agent service

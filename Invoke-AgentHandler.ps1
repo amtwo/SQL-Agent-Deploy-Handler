@@ -421,10 +421,12 @@ function Build-JobScript {
             $subsystem      = 'CmdExec'
             $subsystemLabel = "CmdExec -> $($settings.PSEngine).exe"
             $command        = ConvertTo-PSCommandLine -Body $parsed.Command -Engine $settings.PSEngine
-            # A Windows command line is capped near 8191 characters; a base64 body inflates
-            # roughly 2.7x, so a long script can quietly outgrow it.
-            if ($command.Length -gt 8000) {
-                Write-Warning "  Step $stepId ($stepName) builds a $($command.Length)-character command line, over the ~8191 Windows limit. Move the body into a script file and call it instead."
+            # Agent starts a CmdExec process itself, not through cmd.exe, so the cap is the
+            # Windows process limit of 32,767 characters including the terminating null
+            # (32,766 usable), not cmd.exe's 8,191. A base64 body inflates roughly 2.7x, so a
+            # long script can quietly outgrow it.
+            if ($command.Length -gt 32766) {
+                Write-Warning "  Step $stepId ($stepName) builds a $($command.Length)-character command line, over the 32,766-character Windows process limit, so the step will fail to start. Move the body into a script file and call it instead."
             }
         }
         else {
